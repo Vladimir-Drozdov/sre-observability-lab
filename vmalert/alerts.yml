@@ -1,15 +1,3 @@
-# Конфиг алертов для vmalert.
-#
-# vmalert периодически выполняет эти PromQL-выражения против VictoriaMetrics
-# (--datasource.url) и, если выражение вернуло непустой результат дольше
-# `for`, переводит алерт в состояние firing и отправляет уведомление в
-# Alertmanager (--notifier.url).
-#
-# Примеры намеренно охватывают разные уровни SRE-наблюдаемости:
-#   - RED (доступность целей, частота ошибок, задержка p95);
-#   - паттерны отказоустойчивости (circuit breaker, retry, bulkhead);
-#   - бизнес-метрики стенда (склад, пользователи, отзывы).
-
 
 groups:
   # ── Симптомы: задержка (Duration из RED), p95 ────────────────────────
@@ -213,6 +201,16 @@ groups:
           title: "Checkout: массово отклоняются карты ({{ $value | humanizePercentage }})"
           description: "Доля card_declined за 5 минут = {{ $value | humanizePercentage }} (порог 50%, минимум 3 попытки). Система работает, но возможен неверный платёжный контракт или сломанный checkout."
           runbook_url: "https://sre-lab.example/runbooks/CheckoutCardDeclinedSpike"
+      - alert: CheckoutInternalErrors
+        expr: sum(increase(backend_checkout_attempts_total{result="internal_error"}[2m])) > 0
+        for: 0s
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          title: "Checkout: внутренняя ошибка backend/БД"
+          description: "За 2 минуты {{ $value }} попыток оформления закончились внутренней ошибкой (БД цены, склад или сохранение заказа). Это не отказ банка и не сбой payment: платёж мог пройти, а заказ не сохраниться."
+          runbook_url: "https://sre-lab.example/runbooks/CheckoutInternalErrors"
   # ── Метамониторинг: жив ли сам конвейер алертинга ────────────────────
   - name: meta
     rules:

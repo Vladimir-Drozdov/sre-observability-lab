@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
@@ -527,6 +528,12 @@ func main() {
 		pricedItems, totalCents, err := db.PriceCartItems(priceCtx, req.Items)
 		priceSpan.End()
 		if err != nil {
+			if !errors.Is(err, pgx.ErrNoRows) {
+				checkoutResult, checkoutReason = obs.CheckoutInternalError, obs.ReasonPricingError
+				log.Error("checkout failed: pricing error", "request_id", requestID, "error", err)
+				http.Error(w, "internal error", http.StatusInternalServerError)
+				return
+			}
 			log.Warn("checkout failed: unknown product in cart",
 				"request_id", requestID, "error", err)
 			http.Error(w, "one of the products no longer exists", http.StatusBadRequest)
@@ -558,6 +565,7 @@ func main() {
 				http.Error(w, "insufficient stock", http.StatusConflict)
 				return
 			}
+			checkoutResult, checkoutReason = obs.CheckoutInternalError, obs.ReasonInventoryError
 			reserveSpan.SetStatus(codes.Error, err.Error())
 			log.Error("inventory.reserve failed", "request_id", requestID, "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
@@ -637,6 +645,7 @@ func main() {
 		order, err := db.CreateOrder(saveCtx, user.ID, pricedItems, totalCents, status, paymentID, failureReason, requestID)
 		saveSpan.End()
 		if err != nil {
+			checkoutResult, checkoutReason = obs.CheckoutInternalError, obs.ReasonOrderSaveError
 			log.Error("failed to save order", "request_id", requestID, "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return

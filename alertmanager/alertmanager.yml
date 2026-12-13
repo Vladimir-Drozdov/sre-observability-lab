@@ -81,7 +81,6 @@ inhibit_rules:
     target_matchers: ['alertname=~"CircuitBreakerOpen|RetriesExhausted|ManyBulkheadRejections"']
     equal: ["dependency"]
 
-  # 3
   - source_matchers: ['alertname="CheckoutPaymentsFailing"']
     target_matchers: ['alertname="CheckoutCardDeclinedSpike"']
     equal: ["service"]

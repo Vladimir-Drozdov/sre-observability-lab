@@ -11,6 +11,7 @@ const (
 	CheckoutBusinessDecline  = "business_decline"
 	CheckoutTechnicalFailure = "technical_failure"
 	CheckoutOutOfStock       = "out_of_stock"
+	CheckoutInternalError    = "internal_error"
 )
 
 const (
@@ -19,6 +20,9 @@ const (
 	ReasonPaymentServiceUnavailable = "payment_service_unavailable"
 	ReasonOutOfStock                = "out_of_stock"
 	ReasonOther                     = "other"
+	ReasonPricingError   = "pricing_error"
+	ReasonInventoryError = "inventory_error"
+	ReasonOrderSaveError = "order_save_error"
 )
 
 var checkoutSeries = [][2]string{
@@ -26,6 +30,9 @@ var checkoutSeries = [][2]string{
 	{CheckoutBusinessDecline, ReasonCardDeclined},
 	{CheckoutTechnicalFailure, ReasonPaymentServiceUnavailable},
 	{CheckoutOutOfStock, ReasonOutOfStock},
+	{CheckoutInternalError, ReasonPricingError},
+	{CheckoutInternalError, ReasonInventoryError},
+	{CheckoutInternalError, ReasonOrderSaveError},
 }
 
 func newCheckoutAttempts() *prometheus.CounterVec {
