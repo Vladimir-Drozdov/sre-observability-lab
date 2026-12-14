@@ -211,6 +211,17 @@ groups:
           title: "Checkout: внутренняя ошибка backend/БД"
           description: "За 2 минуты {{ $value }} попыток оформления закончились внутренней ошибкой (БД цены, склад или сохранение заказа). Это не отказ банка и не сбой payment: платёж мог пройти, а заказ не сохраниться."
           runbook_url: "https://sre-lab.example/runbooks/CheckoutInternalErrors"
+      - alert: CheckoutSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(backend_checkout_duration_seconds_bucket[1m]))) > 1 and sum(increase(backend_checkout_attempts_total[1m])) >= 3
+        for: 1m
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          title: "Checkout: p95 duration > 1s"
+          description: "p95 of checkout duration is {{ $value | humanizeDuration }}. Payments succeed but customers wait: check bank latency in payment (bank.authorize span) and timeout margin (2s)."
+          runbook_url: "https://sre-lab.example/runbooks/CheckoutSlow"
+
   # ── Метамониторинг: жив ли сам конвейер алертинга ────────────────────
   - name: meta
     rules:
